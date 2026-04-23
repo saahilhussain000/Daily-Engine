@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#08080a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Engine">
+<title>Saahil's Daily Engine</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#08080a;--surface:#111114;--surface2:#1a1a1f;--border:rgba(255,255,255,0.07);
+  --text:#e2ddd5;--muted:#6b7280;--dim:#374151;
+  --orange:#F97316;--purple:#8b5cf6;--green:#34d399;--yellow:#fbbf24;
+  --pink:#ec4899;--cyan:#06b6d4;--red:#ef4444;--blue:#60a5fa;
+  --radius:12px;--font:'Courier New',monospace;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font)}
+#app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto;position:relative}
+
+/* Header */
+.header{background:linear-gradient(180deg,#0f0515 0%,var(--bg) 100%);padding:14px 16px 10px;border-bottom:1px solid rgba(139,92,246,0.2);flex-shrink:0}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.header-title{font-size:18px;font-weight:900;background:linear-gradient(135deg,#fff 40%,var(--purple) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-time{font-size:12px;color:var(--orange);font-weight:700;letter-spacing:.05em}
+.header-date{font-size:10px;color:var(--muted);letter-spacing:.2em}
+.progress-bar-wrap{height:3px;background:rgba(255,255,255,0.07);border-radius:2px;margin-top:8px}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--orange),var(--purple));border-radius:2px;transition:width .5s ease}
+
+/* Tab bar */
+.tabbar{display:flex;background:var(--surface);border-top:1px solid var(--border);flex-shrink:0;position:sticky;bottom:0;z-index:100}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;cursor:pointer;border:none;background:none;color:var(--muted);font-family:var(--font);font-size:8px;letter-spacing:.1em;gap:4px;transition:color .2s}
+.tab.active{color:var(--orange)}
+.tab-icon{font-size:18px}
+.tab-label{text-transform:uppercase}
+
+/* Content */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.page{display:none;padding:12px 14px 20px}
+.page.active{display:block}
+
+/* Today page */
+.phase-header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px 10px 0 0;margin-top:14px;border:1px solid;border-bottom:none}
+.phase-icon{font-size:16px}
+.phase-name{font-size:9px;letter-spacing:.25em;font-weight:700}
+.phase-time{font-size:10px;color:var(--muted)}
+.task-list{border:1px solid;border-top:none;border-radius:0 0 10px 10px;overflow:hidden;margin-bottom:2px}
+.task-item{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;cursor:pointer;transition:background .15s;border-top:1px solid rgba(255,255,255,0.04);position:relative}
+.task-item:first-child{border-top:none}
+.task-item.active-now{background:rgba(249,115,22,0.08)}
+.task-item.done{opacity:.55}
+.task-check{width:20px;height:20px;border-radius:6px;border:2px solid rgba(255,255,255,0.2);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .2s;background:transparent}
+.task-check.checked{background:var(--green);border-color:var(--green)}
+.task-check.checked::after{content:'✓';color:#000;font-size:11px;font-weight:900}
+.task-body{flex:1;min-width:0}
+.task-time-label{font-size:9px;color:var(--muted);margin-bottom:2px}
+.task-name{font-size:12px;font-weight:700;color:var(--text);line-height:1.3}
+.task-item.done .task-name{text-decoration:line-through;color:var(--muted)}
+.task-cat{display:inline-block;font-size:8px;padding:2px 7px;border-radius:10px;letter-spacing:.1em;margin-top:3px;font-weight:700}
+.task-detail{font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.05)}
+.active-badge{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:8px;background:var(--orange);color:#000;padding:2px 7px;border-radius:10px;font-weight:800;letter-spacing:.1em}
+
+/* Section title */
+.section-title{font-size:9px;letter-spacing:.3em;color:var(--purple);margin:20px 0 10px;text-transform:uppercase}
+
+/* Stats strip */
+.stats-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.stat-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center}
+.stat-val{font-size:16px;font-weight:900;display:block}
+.stat-lbl{font-size:8px;color:var(--muted);letter-spacing:.1em}
+
+/* Books page */
+.book-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;cursor:pointer;transition:border-color .2s}
+.book-card.current{border-color:rgba(249,115,22,0.4);background:rgba(249,115,22,0.04)}
+.book-title{font-size:14px;font-weight:700;margin-bottom:2px}
+.book-author{font-size:11px;color:var(--muted);margin-bottom:8px}
+.book-progress{height:4px;background:rgba(255,255,255,0.08);border-radius:2px;margin-bottom:6px;overflow:hidden}
+.book-progress-fill{height:100%;background:linear-gradient(90deg,var(--orange),var(--yellow));border-radius:2px;transition:width .5s}
+.book-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
+.book-actions{display:flex;gap:8px;margin-top:10px}
+.btn{padding:8px 14px;border-radius:8px;border:none;font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.05em;transition:opacity .2s}
+.btn:active{opacity:.7}
+.btn-primary{background:var(--orange);color:#000}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-danger{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3)}
+.btn-sm{padding:5px 10px;font-size:10px}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--surface);border-radius:16px 16px 0 0;padding:20px 16px 32px;width:100%;max-width:480px;max-height:80vh;overflow-y:auto}
+.modal-title{font-size:14px;font-weight:800;margin-bottom:16px;letter-spacing:.05em}
+.form-group{margin-bottom:14px}
+.form-label{font-size:10px;color:var(--muted);letter-spacing:.15em;margin-bottom:5px;display:block}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:var(--font);font-size:13px;outline:none}
+.form-input:focus{border-color:var(--orange)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Weekly page */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:16px}
+.week-day{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 4px;text-align:center}
+.week-day.today{border-color:rgba(249,115,22,0.5);background:rgba(249,115,22,0.06)}
+.week-day-name{font-size:8px;color:var(--muted);letter-spacing:.1em;margin-bottom:4px}
+.week-day-pct{font-size:14px;font-weight:900}
+.week-day-bar{height:3px;border-radius:2px;margin-top:4px;background:rgba(255,255,255,0.08)}
+.week-day-bar-fill{height:100%;border-radius:2px;background:var(--green);transition:width .5s}
+.category-summary{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:10px}
+.cat-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid rgba(255,255,255,0.04)}
+.cat-row:first-child{border-top:none}
+.cat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.cat-name{flex:1;font-size:11px}
+.cat-done{font-size:10px;color:var(--muted)}
+.streak-box{background:linear-gradient(135deg,rgba(249,115,22,0.1),rgba(139,92,246,0.1));border:1px solid rgba(249,115,22,0.2);border-radius:var(--radius);padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.streak-num{font-size:36px;font-weight:900;color:var(--orange)}
+.streak-label{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* Notifications page */
+.notif-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.notif-title{font-size:13px;font-weight:700;margin-bottom:6px}
+.notif-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:10px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.toggle-label{font-size:12px}
+.toggle-switch{width:44px;height:24px;background:rgba(255,255,255,0.1);border-radius:12px;position:relative;cursor:pointer;flex-shrink:0;transition:background .2s}
+.toggle-switch.on{background:var(--orange)}
+.toggle-switch::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle-switch.on::after{transform:translateX(20px)}
+.notif-time-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.notif-time-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface2);border-radius:8px;font-size:11px}
+.notif-time{color:var(--orange);font-weight:700}
+.notif-msg{color:var(--muted)}
+.perm-banner{background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.3);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.perm-banner h3{font-size:13px;color:var(--orange);margin-bottom:6px}
+.perm-banner p{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:10px}
+
+/* Install banner */
+.install-banner{background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(249,115,22,0.1));border:1px solid rgba(139,92,246,0.3);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+.install-banner-text{flex:1;font-size:11px;color:var(--muted);line-height:1.5}
+.install-banner-text strong{color:var(--text);display:block;margin-bottom:2px;font-size:12px}
+
+/* Empty state */
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:12px}
+.empty-icon{font-size:36px;margin-bottom:10px}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+
+/* Animations */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.pulsing{animation:pulse 2s infinite}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-title">⚡ Daily Engine</div>
+        <div class="header-date" id="headerDate"></div>
+      </div>
+      <div style="text-align:right">
+        <div class="header-time" id="headerTime"></div>
+        <div style="font-size:9px;color:var(--muted);margin-top:2px" id="currentBlockLabel"></div>
+      </div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="dayProgress" style="width:0%"></div></div>
+  </div>
+
+  <div class="content" id="mainContent">
+    <!-- TODAY -->
+    <div class="page active" id="page-today">
+      <div class="stats-strip" id="statsStrip"></div>
+      <div id="taskSchedule"></div>
+    </div>
+
+    <!-- BOOKS -->
+    <div class="page" id="page-books">
+      <div class="section-title">📚 Reading Tracker</div>
+      <div id="currentBookSection"></div>
+      <div class="section-title">My Books</div>
+      <div id="bookList"></div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="openBookModal()">+ Add Book</button>
+    </div>
+
+    <!-- WEEKLY -->
+    <div class="page" id="page-weekly">
+      <div class="section-title">🔥 Current Streak</div>
+      <div class="streak-box" id="streakBox"></div>
+      <div class="section-title">📅 This Week</div>
+      <div class="week-grid" id="weekGrid"></div>
+      <div class="section-title">📊 Category Breakdown (Today)</div>
+      <div class="category-summary" id="catSummary"></div>
+    </div>
+
+    <!-- NOTIFICATIONS -->
+    <div class="page" id="page-notif">
+      <div id="permBanner"></div>
+      <div id="installBannerWrap"></div>
+      <div class="section-title">🔔 Notification Settings</div>
+      <div id="notifSettings"></div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <button class="tab active" onclick="switchTab('today')" id="tab-today">
+      <span class="tab-icon">📋</span><span class="tab-label">Today</span>
+    </button>
+    <button class="tab" onclick="switchTab('books')" id="tab-books">
+      <span class="tab-icon">📚</span><span class="tab-label">Books</span>
+    </button>
+    <button class="tab" onclick="switchTab('weekly')" id="tab-weekly">
+      <span class="tab-icon">📊</span><span class="tab-label">Weekly</span>
+    </button>
+    <button class="tab" onclick="switchTab('notif')" id="tab-notif">
+      <span class="tab-icon">🔔</span><span class="tab-label">Alerts</span>
+    </button>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const PHASES = [
+  { id:'morning', name:'MORNING RITUAL', time:'6:00 AM – 7:30 AM', icon:'🌅', color:'#f59e0b' },
+  { id:'work1', name:'FREELANCE DEEP WORK', time:'7:30 AM – 12:30 PM', icon:'🔥', color:'#F97316' },
+  { id:'lunch', name:'LUNCH + RESET', time:'12:30 PM – 1:30 PM', icon:'🥗', color:'#10b981' },
+  { id:'work2', name:'MARKETPLACE + XARA', time:'1:30 PM – 6:00 PM', icon:'🛒', color:'#fbbf24' },
+  { id:'learn', name:'CLAUDE + SKILL LEARNING', time:'6:00 PM – 7:30 PM', icon:'🧠', color:'#8b5cf6' },
+  { id:'dinner', name:'DINNER + RESET', time:'7:30 PM – 8:15 PM', icon:'🍽️', color:'#10b981' },
+  { id:'growth', name:'SELF-IMPROVEMENT', time:'8:15 PM – 10:15 PM', icon:'📚', color:'#f472b6' },
+  { id:'wind', name:'WIND DOWN', time:'10:15 PM – 11:30 PM', icon:'🌙', color:'#6366f1' },
+];
+
+const TASKS = [
+  // Morning
+  {id:'t01',phase:'morning',time:'6:00',dur:'15 min',emoji:'💧',name:'Wake Up Protocol',cat:'Health',catColor:'#f59e0b',detail:'No phone for first 15 min. Drink full glass of water. Open a window. Say your intention out loud.'},
+  {id:'t02',phase:'morning',time:'6:15',dur:'20 min',emoji:'🧘',name:'Light Stretch Routine',cat:'Health',catColor:'#f59e0b',detail:'Neck rolls, shoulder circles, spine twist, hip flexor, forward fold, child\'s pose, cat-cow. Focus on breathing.'},
+  {id:'t03',phase:'morning',time:'6:35',dur:'20 min',emoji:'🚿',name:'Shower + Get Ready',cat:'Health',catColor:'#f59e0b',detail:'Get fully dressed before sitting at desk. Being dressed = being in work mode psychologically.'},
+  {id:'t04',phase:'morning',time:'6:55',dur:'25 min',emoji:'🍳',name:'Breakfast — Proper Meal',cat:'Health',catColor:'#f59e0b',detail:'Protein-rich breakfast. No scrolling during breakfast. Calm before the storm.'},
+  {id:'t05',phase:'morning',time:'7:20',dur:'10 min',emoji:'🗓️',name:'Daily Planning Sprint',cat:'Planning',catColor:'#34d399',detail:'Write 3 non-negotiables. Check client deadlines. Set Pomodoro timer. Review yesterday\'s unfinished tasks.'},
+  // Work 1
+  {id:'t06',phase:'work1',time:'7:30',dur:'50 min',emoji:'💻',name:'Pomodoro 1 — Client Work',cat:'Freelance',catColor:'#F97316',detail:'Open client project. Pure focus. 3D sculpting, retopology, UV unwrapping, renders, print prep. Phone silent.'},
+  {id:'t07',phase:'work1',time:'8:20',dur:'10 min',emoji:'☕',name:'Break 1',cat:'Recovery',catColor:'#6b7280',detail:'Stand up. Stretch wrists and back. Drink water. No social media. Look out the window.'},
+  {id:'t08',phase:'work1',time:'8:30',dur:'50 min',emoji:'💻',name:'Pomodoro 2 — Client Work',cat:'Freelance',catColor:'#F97316',detail:'Continue client deliverable. If task done — move to next. Answer urgent client messages only.'},
+  {id:'t09',phase:'work1',time:'9:20',dur:'10 min',emoji:'🧍',name:'Break 2',cat:'Recovery',catColor:'#6b7280',detail:'Walk around room. Do 10 shoulder rolls. Hydrate. Quick physical reset.'},
+  {id:'t10',phase:'work1',time:'9:30',dur:'50 min',emoji:'💻',name:'Pomodoro 3 — Client Work',cat:'Freelance',catColor:'#F97316',detail:'Deep work continues. Renders, revisions, client exports, file prep.'},
+  {id:'t11',phase:'work1',time:'10:20',dur:'10 min',emoji:'☕',name:'Break 3',cat:'Recovery',catColor:'#6b7280',detail:'Drink water. Snack if needed. Check what\'s left for morning session.'},
+  {id:'t12',phase:'work1',time:'10:30',dur:'50 min',emoji:'💻',name:'Pomodoro 4 — Client Work',cat:'Freelance',catColor:'#F97316',detail:'Billable deliverables. Secondary: proposals, quotes for new work, invoicing.'},
+  {id:'t13',phase:'work1',time:'11:20',dur:'10 min',emoji:'🧍',name:'Break 4',cat:'Recovery',catColor:'#6b7280',detail:'Stand. Walk. Eye rest. Deep breaths. Take it.'},
+  {id:'t14',phase:'work1',time:'11:30',dur:'50 min',emoji:'💻',name:'Pomodoro 5 — Client Wrap + Comms',cat:'Freelance',catColor:'#F97316',detail:'Finish morning deliverables. Send client updates, previews, progress reports. Respond to all messages.'},
+  {id:'t15',phase:'work1',time:'12:20',dur:'10 min',emoji:'📋',name:'Morning Review',cat:'Planning',catColor:'#34d399',detail:'Note what was completed. Mark tasks done. Check client replies. Prepare handoff for afternoon.'},
+  // Lunch
+  {id:'t16',phase:'lunch',time:'12:30',dur:'45 min',emoji:'🍱',name:'Lunch — Full Break',cat:'Health',catColor:'#10b981',detail:'Eat a proper meal. Step away from desk completely. No screen. No work. Not optional.'},
+  {id:'t17',phase:'lunch',time:'1:15',dur:'15 min',emoji:'🚶',name:'Short Walk or Window Time',cat:'Health',catColor:'#10b981',detail:'Even 10–15 min outside or standing at window. Natural light resets focus. Your anti-burnout weapon.'},
+  // Work 2
+  {id:'t18',phase:'work2',time:'1:30',dur:'30 min',emoji:'🎯',name:'Afternoon Kick-off',cat:'Planning',catColor:'#34d399',detail:'Decide today\'s marketplace model topic. Open ZBrush or Blender. Set up scene/reference before starting.'},
+  {id:'t19',phase:'work2',time:'2:00',dur:'50 min',emoji:'🗿',name:'Marketplace Model — Sculpt',cat:'Marketplace',catColor:'#fbbf24',detail:'Build base mesh or sculpt. High-demand niches: characters, props, anatomy, architecture, 3D print-ready.'},
+  {id:'t20',phase:'work2',time:'2:50',dur:'10 min',emoji:'☕',name:'Break',cat:'Recovery',catColor:'#6b7280',detail:'Rest hands. Drink water. Quick wrist and finger stretch.'},
+  {id:'t21',phase:'work2',time:'3:00',dur:'50 min',emoji:'🎨',name:'Marketplace Model — Texture + Export',cat:'Marketplace',catColor:'#fbbf24',detail:'UV unwrap, bake, texture, export (OBJ, FBX, STL). Take clean render screenshots. Write description.'},
+  {id:'t22',phase:'work2',time:'3:50',dur:'10 min',emoji:'📤',name:'Upload to Marketplace',cat:'Marketplace',catColor:'#fbbf24',detail:'Upload to Fab, CGTrader, or TurboSquid. Set price. Check similar listings. Spend 5 min on tags.'},
+  {id:'t23',phase:'work2',time:'4:00',dur:'15 min',emoji:'🧃',name:'Snack + Transition',cat:'Recovery',catColor:'#6b7280',detail:'Light snack. Drink water. Mentally switch from 3D to AI creative work.'},
+  {id:'t24',phase:'work2',time:'4:15',dur:'50 min',emoji:'🤖',name:'Xara White — Core Session',cat:'AI Project',catColor:'#ec4899',detail:'Mon/Wed/Fri: Image gen — Nenu Banana Pro prompts, 10–15 variations. Tue/Thu/Sat: Captions, post planning, trending research.'},
+  {id:'t25',phase:'work2',time:'5:05',dur:'10 min',emoji:'⏸️',name:'Break',cat:'Recovery',catColor:'#6b7280',detail:'Step away. Rest eyes. Drink water.'},
+  {id:'t26',phase:'work2',time:'5:15',dur:'45 min',emoji:'📱',name:'Xara White — Publishing + Analytics',cat:'AI Project',catColor:'#ec4899',detail:'Schedule posts via Later or Buffer. Review engagement. Research hashtags. Plan next batch.'},
+  // Learn
+  {id:'t27',phase:'learn',time:'6:00',dur:'15 min',emoji:'🍵',name:'Transition + Tea',cat:'Recovery',catColor:'#6b7280',detail:'Make tea. Mentally shift to learning mode. This block is for YOUR growth — not client work.'},
+  {id:'t28',phase:'learn',time:'6:15',dur:'45 min',emoji:'🤖',name:'Learning Claude — Daily Session',cat:'Learning Claude',catColor:'#8b5cf6',detail:'Mon: Prompt basics. Tue: Claude API. Wed: Advanced prompting. Thu: Claude for 3D workflow. Fri: Claude for Xara. Sat: Build something.'},
+  {id:'t29',phase:'learn',time:'7:00',dur:'30 min',emoji:'🎓',name:'3D Skill Deep-Dive',cat:'3D Skills',catColor:'#06b6d4',detail:'One specific tutorial: new ZBrush brush, Blender node, 3D print support, retopology method, or anatomy sculpting.'},
+  // Dinner
+  {id:'t30',phase:'dinner',time:'7:30',dur:'30 min',emoji:'🍛',name:'Dinner — Full Break',cat:'Health',catColor:'#10b981',detail:'Proper dinner. No screens. Music if you want. This is your second wind — protect it.'},
+  {id:'t31',phase:'dinner',time:'8:00',dur:'15 min',emoji:'🧍',name:'Post-Dinner Stretch',cat:'Health',catColor:'#10b981',detail:'Light neck and back stretch. Even 10 min standing or walking after dinner improves evening energy.'},
+  // Growth
+  {id:'t32',phase:'growth',time:'8:15',dur:'30 min',emoji:'📖',name:'Reading — Non-Fiction',cat:'Self-Improvement',catColor:'#f472b6',detail:'Personal finance, freelance strategy, AI trends, mindset, productivity. 20 pages/day = 12+ books/year.'},
+  {id:'t33',phase:'growth',time:'8:45',dur:'25 min',emoji:'✍️',name:'Journaling Session',cat:'Self-Improvement',catColor:'#f472b6',detail:'(1) Wins today. (2) Struggles — what was hard and why. (3) Tomorrow\'s intention — one sentence.'},
+  {id:'t34',phase:'growth',time:'9:10',dur:'20 min',emoji:'💰',name:'Finance + Debt Tracker',cat:'Finance',catColor:'#34d399',detail:'Update income log. Check debt balance. Review freelance pipeline. Marketplace sales check. Rent timeline.'},
+  {id:'t35',phase:'growth',time:'9:30',dur:'30 min',emoji:'🎬',name:'YouTube Channel Planning',cat:'YouTube',catColor:'#ef4444',detail:'Mon/Thu: Script draft. Tue/Fri: Research trending topics in your niche. Wed/Sat: Thumbnail, title, scheduling.'},
+  {id:'t36',phase:'growth',time:'10:00',dur:'15 min',emoji:'🔍',name:'Industry + Trend Research',cat:'Research',catColor:'#06b6d4',detail:'AI art news, 3D printing trends, Fab/CGTrader bestsellers, AI influencer industry, Claude updates.'},
+  // Wind down
+  {id:'t37',phase:'wind',time:'10:15',dur:'20 min',emoji:'📋',name:'Next-Day Prep',cat:'Planning',catColor:'#34d399',detail:'Write tomorrow\'s 3 non-negotiables. Set top client priority. Prepare files. Close all work apps.'},
+  {id:'t38',phase:'wind',time:'10:35',dur:'25 min',emoji:'😌',name:'Screen-Free Wind Down',cat:'Health',catColor:'#10b981',detail:'No phone, no screen. Make tea, tidy workspace, light stretching, calm music. Let nervous system downshift.'},
+  {id:'t39',phase:'wind',time:'11:00',dur:'25 min',emoji:'📕',name:'Light Reading or Reflection',cat:'Self-Improvement',catColor:'#f472b6',detail:'Fiction, biography, or anything non-work. Pleasure reading signals to brain that the day is done.'},
+  {id:'t40',phase:'wind',time:'11:25',dur:'5 min',emoji:'😴',name:'Sleep Prep — Lights Out',cat:'Health',catColor:'#10b981',detail:'Brush teeth, room dark, phone away. 11:30 PM sharp. Protect sleep — it\'s your #1 anti-burnout tool.'},
+];
+
+const NOTIF_SCHEDULE = [
+  {time:'06:00',msg:'⚡ Engine starts. Wake up protocol — water first, no phone.'},
+  {time:'07:30',msg:'🔥 DEEP WORK time. Client work begins. Phone on silent.'},
+  {time:'12:30',msg:'🥗 Lunch break. Step away from desk completely.'},
+  {time:'13:30',msg:'🛒 Afternoon block — start your marketplace model.'},
+  {time:'16:15',msg:'🤖 Xara White session — core creative block.'},
+  {time:'18:15',msg:'🧠 Learning Claude time. Your growth investment.'},
+  {time:'19:30',msg:'🍛 Dinner — no screens. Real break.'},
+  {time:'20:15',msg:'📚 Self-improvement block — reading, journaling, finance.'},
+  {time:'22:15',msg:'🌙 Wind down. Prep tomorrow, then rest.'},
+  {time:'23:25',msg:'😴 Lights out in 5 min. 6 AM alarm is non-negotiable.'},
+];
+
+// ============================================================
+// STATE & STORAGE
+// ============================================================
+function todayKey(){ return 'day_'+new Date().toISOString().split('T')[0]; }
+function getDate(offset=0){ const d=new Date(); d.setDate(d.getDate()+offset); return d.toISOString().split('T')[0]; }
+function loadDay(date){ return JSON.parse(localStorage.getItem('day_'+date)||'{}'); }
+function saveDay(date,data){ localStorage.setItem('day_'+date,JSON.stringify(data)); }
+function loadBooks(){ return JSON.parse(localStorage.getItem('sh_books')||'[]'); }
+function saveBooks(b){ localStorage.setItem('sh_books',JSON.stringify(b)); }
+function loadSettings(){ return JSON.parse(localStorage.getItem('sh_settings')||'{"notifs":true}'); }
+function saveSettings(s){ localStorage.setItem('sh_settings',JSON.stringify(s)); }
+function loadStreak(){ return parseInt(localStorage.getItem('sh_streak')||'0'); }
+
+// Task completion
+function isTaskDone(taskId){ return loadDay(getDate())[taskId]===true; }
+function toggleTask(taskId){
+  const d=getDate(), data=loadDay(d);
+  data[taskId]=!data[taskId];
+  saveDay(d,data);
+  renderToday(); renderWeekly();
+  if(activeTab==='weekly') renderWeekly();
+}
+
+// ============================================================
+// TIME UTILITIES
+// ============================================================
+function timeToMin(t){ const [h,m]=(t||'0:0').split(':').map(Number); return h*60+(m||0); }
+function nowMin(){ const n=new Date(); return n.getHours()*60+n.getMinutes(); }
+function getCurrentTaskIdx(){
+  const now=nowMin();
+  for(let i=0;i<TASKS.length;i++){
+    const start=timeToMin(TASKS[i].time);
+    const end=i<TASKS.length-1?timeToMin(TASKS[i+1].time):24*60;
+    if(now>=start&&now<end) return i;
+  }
+  return -1;
+}
+function formatTime(d){ return d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true}); }
+function formatDate(d){ return d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}); }
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock(){
+  const now=new Date();
+  document.getElementById('headerTime').textContent=formatTime(now);
+  document.getElementById('headerDate').textContent=formatDate(now);
+  const idx=getCurrentTaskIdx();
+  const lbl=document.getElementById('currentBlockLabel');
+  if(idx>=0){ lbl.textContent='NOW: '+TASKS[idx].name; }
+  else { lbl.textContent=now.getHours()<6?'🌙 Sleep time':'✅ Day complete'; }
+  // Day progress (6am to 11:30pm = 17.5h = 1050 min)
+  const start=360, end=1410, cur=Math.min(Math.max(nowMin(),start),end);
+  const pct=((cur-start)/(end-start)*100).toFixed(1);
+  document.getElementById('dayProgress').style.width=pct+'%';
+}
+
+// ============================================================
+// TODAY RENDER
+// ============================================================
+function renderToday(){
+  const dayData=loadDay(getDate());
+  const total=TASKS.length;
+  const done=TASKS.filter(t=>dayData[t.id]).length;
+  const pct=Math.round(done/total*100);
+  const currentIdx=getCurrentTaskIdx();
+
+  // Stats
+  const freelanceDone=TASKS.filter(t=>t.cat==='Freelance'&&dayData[t.id]).length;
+  const freelanceTotal=TASKS.filter(t=>t.cat==='Freelance').length;
+  document.getElementById('statsStrip').innerHTML=`
+    <div class="stat-box">
+      <span class="stat-val" style="color:var(--green)">${done}/${total}</span>
+      <span class="stat-lbl">TASKS</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val" style="color:var(--orange)">${pct}%</span>
+      <span class="stat-lbl">DONE</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val" style="color:var(--orange)">${freelanceDone}/${freelanceTotal}</span>
+      <span class="stat-lbl">CLIENT</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val" style="color:var(--purple)">${loadStreak()}</span>
+      <span class="stat-lbl">STREAK</span>
+    </div>
+  `;
+
+  // Schedule
+  let html='';
+  PHASES.forEach(phase=>{
+    const phaseTasks=TASKS.filter(t=>t.phase===phase.id);
+    html+=`<div class="phase-header" style="background:${phase.color}10;border-color:${phase.color}30;margin-top:14px">
+      <span class="phase-icon">${phase.icon}</span>
+      <div>
+        <div class="phase-name" style="color:${phase.color}">${phase.name}</div>
+        <div class="phase-time">${phase.time}</div>
+      </div>
+    </div>
+    <div class="task-list" style="border-color:${phase.color}20">`;
+    phaseTasks.forEach((task,i)=>{
+      const done=dayData[task.id];
+      const isNow=TASKS.indexOf(task)===currentIdx;
+      html+=`<div class="task-item${done?' done':''}${isNow?' active-now':''}" onclick="toggleTask('${task.id}')">
+        <div class="task-check${done?' checked':''}"></div>
+        <div class="task-body">
+          <div class="task-time-label">${task.emoji} ${task.time} · ${task.dur}</div>
+          <div class="task-name">${task.name}</div>
+          <span class="task-cat" style="background:${task.catColor}18;color:${task.catColor};border:1px solid ${task.catColor}33">${task.cat}</span>
+          <div class="task-detail">${task.detail}</div>
+        </div>
+        ${isNow?'<div class="active-badge pulsing">NOW</div>':''}
+      </div>`;
+    });
+    html+='</div>';
+  });
+  document.getElementById('taskSchedule').innerHTML=html;
+
+  // Scroll to current task
+  setTimeout(()=>{
+    const actives=document.querySelectorAll('.active-now');
+    if(actives.length>0) actives[0].scrollIntoView({behavior:'smooth',block:'center'});
+  },100);
+
+  // Update streak
+  updateStreak(done,total);
+}
+
+function updateStreak(done,total){
+  if(done===total){
+    let streak=loadStreak();
+    const lastFull=localStorage.getItem('sh_last_full');
+    const today=getDate();
+    const yesterday=getDate(-1);
+    if(lastFull===yesterday){ streak++; }
+    else if(lastFull!==today){ streak=1; }
+    localStorage.setItem('sh_streak',streak);
+    localStorage.setItem('sh_last_full',today);
+  }
+}
+
+// ============================================================
+// BOOKS RENDER
+// ============================================================
+function renderBooks(){
+  const books=loadBooks();
+  const currentId=localStorage.getItem('sh_current_book');
+  const current=books.find(b=>b.id===currentId);
+
+  // Current book
+  let curHtml='';
+  if(current){
+    const pct=current.totalPages?Math.round(current.currentPage/current.totalPages*100):0;
+    curHtml=`<div class="notif-card" style="border-color:rgba(249,115,22,0.3);background:rgba(249,115,22,0.04)">
+      <div style="font-size:10px;color:var(--orange);letter-spacing:.2em;margin-bottom:6px">CURRENTLY READING</div>
+      <div class="book-title">${current.emoji||'📖'} ${current.title}</div>
+      <div class="book-author">${current.author||'Unknown author'}</div>
+      <div class="book-progress"><div class="book-progress-fill" style="width:${pct}%"></div></div>
+      <div class="book-meta">
+        <span>Page ${current.currentPage} of ${current.totalPages||'?'}</span>
+        <span style="color:var(--orange)">${pct}% done</span>
+      </div>
+      ${current.notes?`<div style="font-size:11px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);line-height:1.5">${current.notes}</div>`:''}
+      <div class="book-actions">
+        <button class="btn btn-primary btn-sm" onclick="openUpdatePageModal('${current.id}')">Update Page</button>
+        <button class="btn btn-secondary btn-sm" onclick="openBookModal('${current.id}')">Edit</button>
+      </div>
+    </div>`;
+  } else {
+    curHtml=`<div class="empty"><div class="empty-icon">📖</div>No current book set.<br>Add a book and mark it as current.</div>`;
+  }
+  document.getElementById('currentBookSection').innerHTML=curHtml;
+
+  // Book list
+  if(books.length===0){
+    document.getElementById('bookList').innerHTML=`<div class="empty"><div class="empty-icon">📚</div>No books yet. Add your first!</div>`;
+    return;
+  }
+  let listHtml='';
+  books.forEach(b=>{
+    const pct=b.totalPages?Math.round(b.currentPage/b.totalPages*100):0;
+    const isCur=b.id===currentId;
+    listHtml+=`<div class="book-card${isCur?' current':''}">
+      <div class="book-title">${b.emoji||'📖'} ${b.title}${isCur?' <span style="font-size:10px;color:var(--orange)">(current)</span>':''}</div>
+      <div class="book-author">${b.author||''} · Started ${b.startDate||'?'}</div>
+      <div class="book-progress"><div class="book-progress-fill" style="width:${pct}%"></div></div>
+      <div class="book-meta"><span>Page ${b.currentPage}/${b.totalPages||'?'}</span><span>${pct}%</span></div>
+      <div class="book-actions">
+        ${!isCur?`<button class="btn btn-secondary btn-sm" onclick="setCurrentBook('${b.id}')">Set Current</button>`:''}
+        <button class="btn btn-secondary btn-sm" onclick="openBookModal('${b.id}')">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteBook('${b.id}')">Delete</button>
+      </div>
+    </div>`;
+  });
+  document.getElementById('bookList').innerHTML=listHtml;
+}
+
+function setCurrentBook(id){ localStorage.setItem('sh_current_book',id); renderBooks(); }
+function deleteBook(id){
+  if(!confirm('Delete this book?')) return;
+  let books=loadBooks().filter(b=>b.id!==id);
+  saveBooks(books);
+  if(localStorage.getItem('sh_current_book')===id) localStorage.removeItem('sh_current_book');
+  renderBooks();
+}
+
+function openBookModal(editId){
+  const books=loadBooks();
+  const book=editId?books.find(b=>b.id===editId):null;
+  document.getElementById('modalContent').innerHTML=`
+    <div class="modal-title">${book?'Edit Book':'Add New Book'}</div>
+    <div class="form-group">
+      <label class="form-label">BOOK TITLE *</label>
+      <input class="form-input" id="bTitle" placeholder="e.g. Atomic Habits" value="${book?.title||''}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">AUTHOR</label>
+      <input class="form-input" id="bAuthor" placeholder="e.g. James Clear" value="${book?.author||''}">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">CURRENT PAGE</label>
+        <input class="form-input" id="bCurrent" type="number" placeholder="0" value="${book?.currentPage||0}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">TOTAL PAGES</label>
+        <input class="form-input" id="bTotal" type="number" placeholder="320" value="${book?.totalPages||''}">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">EMOJI (optional)</label>
+      <input class="form-input" id="bEmoji" placeholder="📚" value="${book?.emoji||''}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">NOTES / THOUGHTS</label>
+      <textarea class="form-input" id="bNotes" rows="3" placeholder="Key insights, favourite quotes...">${book?.notes||''}</textarea>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveBook('${editId||''}')">Save</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  `;
+  document.getElementById('modalOverlay').style.display='flex';
+}
+
+function openUpdatePageModal(bookId){
+  const book=loadBooks().find(b=>b.id===bookId);
+  document.getElementById('modalContent').innerHTML=`
+    <div class="modal-title">Update Reading Progress</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:14px">${book.emoji||'📖'} ${book.title}</div>
+    <div class="form-group">
+      <label class="form-label">CURRENT PAGE</label>
+      <input class="form-input" id="bPageUpdate" type="number" value="${book.currentPage}" style="font-size:22px;text-align:center">
+    </div>
+    <div class="form-group">
+      <label class="form-label">ADD NOTES (optional)</label>
+      <textarea class="form-input" id="bNotesUpdate" rows="2" placeholder="Today's key insight...">${book.notes||''}</textarea>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="updateBookPage('${bookId}')">Save Progress</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  `;
+  document.getElementById('modalOverlay').style.display='flex';
+}
+
+function updateBookPage(bookId){
+  const books=loadBooks();
+  const idx=books.findIndex(b=>b.id===bookId);
+  if(idx<0) return;
+  books[idx].currentPage=parseInt(document.getElementById('bPageUpdate').value)||0;
+  const notes=document.getElementById('bNotesUpdate').value.trim();
+  if(notes) books[idx].notes=notes;
+  saveBooks(books); closeModal(); renderBooks();
+}
+
+function saveBook(editId){
+  const title=document.getElementById('bTitle').value.trim();
+  if(!title){ alert('Please enter a book title'); return; }
+  const books=loadBooks();
+  const bookData={
+    id:editId||'b'+Date.now(),
+    title,
+    author:document.getElementById('bAuthor').value.trim(),
+    currentPage:parseInt(document.getElementById('bCurrent').value)||0,
+    totalPages:parseInt(document.getElementById('bTotal').value)||0,
+    emoji:document.getElementById('bEmoji').value.trim(),
+    notes:document.getElementById('bNotes').value.trim(),
+    startDate:editId?books.find(b=>b.id===editId)?.startDate:new Date().toLocaleDateString('en-IN'),
+  };
+  if(editId){ const i=books.findIndex(b=>b.id===editId); books[i]=bookData; }
+  else { books.push(bookData); if(books.length===1) localStorage.setItem('sh_current_book',bookData.id); }
+  saveBooks(books); closeModal(); renderBooks();
+}
+
+// ============================================================
+// WEEKLY RENDER
+// ============================================================
+function renderWeekly(){
+  // Streak
+  const streak=loadStreak();
+  document.getElementById('streakBox').innerHTML=`
+    <div class="streak-num">${streak}🔥</div>
+    <div class="streak-label">Day streak<br><span style="color:var(--muted);font-size:10px">Complete all tasks to grow it</span></div>
+  `;
+
+  // Week grid — show last 7 days
+  const days=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const today=new Date();
+  let gridHtml='';
+  for(let i=6;i>=0;i--){
+    const d=new Date(today); d.setDate(d.getDate()-i);
+    const key=d.toISOString().split('T')[0];
+    const dayData=loadDay(key);
+    const done=TASKS.filter(t=>dayData[t.id]).length;
+    const pct=Math.round(done/TASKS.length*100);
+    const isToday=i===0;
+    const color=pct===100?'#34d399':pct>50?'#F97316':pct>0?'#fbbf24':'#374151';
+    gridHtml+=`<div class="week-day${isToday?' today':''}">
+      <div class="week-day-name">${days[d.getDay()]}</div>
+      <div class="week-day-pct" style="color:${color}">${pct>0?pct+'%':'-'}</div>
+      <div class="week-day-bar"><div class="week-day-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  }
+  document.getElementById('weekGrid').innerHTML=gridHtml;
+
+  // Category breakdown for today
+  const todayData=loadDay(getDate());
+  const cats=[
+    {name:'Freelance',color:'#F97316'},
+    {name:'Marketplace',color:'#fbbf24'},
+    {name:'AI Project',color:'#ec4899'},
+    {name:'Learning Claude',color:'#8b5cf6'},
+    {name:'Health',color:'#f59e0b'},
+    {name:'Self-Improvement',color:'#f472b6'},
+    {name:'Finance',color:'#34d399'},
+    {name:'YouTube',color:'#ef4444'},
+    {name:'Planning',color:'#34d399'},
+    {name:'Recovery',color:'#6b7280'},
+  ];
+  let catHtml='';
+  cats.forEach(c=>{
+    const catTasks=TASKS.filter(t=>t.cat===c.name);
+    if(catTasks.length===0) return;
+    const done=catTasks.filter(t=>todayData[t.id]).length;
+    const pct=Math.round(done/catTasks.length*100);
+    catHtml+=`<div class="cat-row">
+      <div class="cat-dot" style="background:${c.color}"></div>
+      <div class="cat-name">${c.name}</div>
+      <div class="cat-done" style="color:${pct===100?c.color:'var(--muted)'}">${done}/${catTasks.length}</div>
+    </div>`;
+  });
+  document.getElementById('catSummary').innerHTML=catHtml;
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function renderNotifPage(){
+  const settings=loadSettings();
+  const perm=('Notification' in window)?Notification.permission:'unsupported';
+
+  let permHtml='';
+  if(perm==='default'){
+    permHtml=`<div class="perm-banner">
+      <h3>🔔 Enable Notifications</h3>
+      <p>Tap below to allow notifications. You'll get reminders at the start of each time block so you never miss a transition.</p>
+      <button class="btn btn-primary" onclick="requestNotifPermission()">Allow Notifications</button>
+    </div>`;
+  } else if(perm==='denied'){
+    permHtml=`<div class="perm-banner" style="border-color:rgba(239,68,68,0.3)">
+      <h3 style="color:var(--red)">🚫 Notifications Blocked</h3>
+      <p>Go to your browser settings → Site Settings → Notifications → find this site and allow it. Then come back here.</p>
+    </div>`;
+  } else if(perm==='granted'){
+    permHtml=`<div class="perm-banner" style="background:rgba(52,211,153,0.08);border-color:rgba(52,211,153,0.3)">
+      <h3 style="color:var(--green)">✅ Notifications Active</h3>
+      <p>Notifications are enabled. Make sure the app is added to your home screen for best background support.</p>
+    </div>`;
+  }
+  document.getElementById('permBanner').innerHTML=permHtml;
+
+  // Install banner
+  let installHtml='';
+  if(deferredInstallPrompt){
+    installHtml=`<div class="install-banner">
+      <div>📱</div>
+      <div class="install-banner-text">
+        <strong>Install as App</strong>
+        Add to your Android home screen for full notification support and offline access.
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="installApp()">Install</button>
+    </div>`;
+  } else if(!window.matchMedia('(display-mode: standalone)').matches){
+    installHtml=`<div class="install-banner">
+      <div>📱</div>
+      <div class="install-banner-text">
+        <strong>Add to Home Screen</strong>
+        In Chrome: tap the 3-dot menu → "Add to Home screen" to install this as an app.
+      </div>
+    </div>`;
+  }
+  document.getElementById('installBannerWrap').innerHTML=installHtml;
+
+  // Settings
+  let setHtml=`
+    <div class="notif-card">
+      <div class="notif-title">🕐 Block Reminders</div>
+      <div class="notif-desc">Get a notification at the start of each major time block (work, learning, meals, wind down).</div>
+      <div class="toggle">
+        <span class="toggle-label">Block reminders</span>
+        <div class="toggle-switch${settings.notifs?' on':''}" onclick="toggleSetting('notifs')"></div>
+      </div>
+    </div>
+    <div class="notif-card">
+      <div class="notif-title">📋 Scheduled Alerts</div>
+      <div class="notif-time-list">
+  `;
+  NOTIF_SCHEDULE.forEach(n=>{
+    setHtml+=`<div class="notif-time-item">
+      <span class="notif-time">${n.time}</span>
+      <span class="notif-msg" style="flex:1;margin-left:10px;font-size:10px">${n.msg.substring(0,50)}...</span>
+    </div>`;
+  });
+  setHtml+='</div></div>';
+  document.getElementById('notifSettings').innerHTML=setHtml;
+}
+
+function toggleSetting(key){
+  const s=loadSettings(); s[key]=!s[key]; saveSettings(s);
+  renderNotifPage();
+  if(s[key]) scheduleNotifications();
+}
+
+function requestNotifPermission(){
+  Notification.requestPermission().then(p=>{ renderNotifPage(); if(p==='granted') scheduleNotifications(); });
+}
+
+function scheduleNotifications(){
+  if(!('Notification' in window)||Notification.permission!=='granted') return;
+  const settings=loadSettings();
+  if(!settings.notifs) return;
+  const now=new Date();
+  NOTIF_SCHEDULE.forEach(n=>{
+    const [h,m]=n.time.split(':').map(Number);
+    const t=new Date(); t.setHours(h,m,0,0);
+    const diff=t-now;
+    if(diff>0&&diff<24*60*60*1000){
+      setTimeout(()=>{
+        if(Notification.permission==='granted'){
+          new Notification('⚡ Daily Engine',{body:n.msg,icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚡</text></svg>'});
+        }
+      }, diff);
+    }
+  });
+}
+
+// ============================================================
+// TABS + MODAL
+// ============================================================
+let activeTab='today';
+function switchTab(tab){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+  activeTab=tab;
+  document.getElementById('mainContent').scrollTop=0;
+  if(tab==='books') renderBooks();
+  if(tab==='weekly') renderWeekly();
+  if(tab==='notif') renderNotifPage();
+}
+
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modalOverlay')){
+    document.getElementById('modalOverlay').style.display='none';
+    document.getElementById('modalContent').innerHTML='';
+  }
+}
+
+// ============================================================
+// PWA INSTALL
+// ============================================================
+let deferredInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredInstallPrompt=e; });
+function installApp(){
+  if(deferredInstallPrompt){ deferredInstallPrompt.prompt(); deferredInstallPrompt.userChoice.then(()=>{ deferredInstallPrompt=null; renderNotifPage(); }); }
+}
+
+// ============================================================
+// SERVICE WORKER
+// ============================================================
+function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+  const sw=`
+self.addEventListener('install',e=>self.skipWaiting());
+self.addEventListener('activate',e=>clients.claim());
+self.addEventListener('fetch',e=>{
+  e.respondWith(caches.open('daily-engine-v1').then(c=>c.match(e.request).then(r=>r||fetch(e.request))));
+});
+  `;
+  const blob=new Blob([sw],{type:'application/javascript'});
+  const url=URL.createObjectURL(blob);
+  navigator.serviceWorker.register(url).catch(()=>{});
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded',()=>{
+  registerSW();
+  updateClock();
+  setInterval(updateClock,30000);
+  renderToday();
+  scheduleNotifications();
+});
+</script>
+</body>
+</html>
